@@ -1,0 +1,5 @@
+ffmpeg.exe
+*.mp4
+TEMP_CLIPS/
+Video_1/
+__pycache__/

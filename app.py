@@ -302,10 +302,22 @@ def process_live(url, sens):
             live_clips.append(c)
     live_status.update({"running": False, "done": True, "pct": 100, "text": "Live processing done"})
 
+# ===== HOME PAGE - STARTING WALA 3 OPTION WALA PAGE =====
 @app.route("/")
 def home():
     get_guest_id()
-    return redirect("/video")
+    html = "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>ClipFrenzy PRO - Home</title>"
+    html += "<style>body{background:#0f0f0f;color:#fff;font-family:'Segoe UI',Arial;margin:0} nav{background:#000;display:flex;gap:16px;padding:12px 20px;align-items:center} .logo{font-size:24px;font-weight:900} .logo span{color:#ff0000} .wrap{max-width:1200px;margin:0 auto;padding:20px} .hero{background:linear-gradient(135deg,#1a0000,#0f0f0f);border:1px solid #303030;border-radius:16px;padding:28px;text-align:center} .hero h1{font-size:32px} .hero p{color:#aaa;margin:10px 0;line-height:1.6} .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:24px} @media(max-width:700px){.grid{grid-template-columns:1fr}} .card{background:#1f1f1f;border:1px solid #303030;border-radius:16px;padding:26px;text-align:center;text-decoration:none;color:#fff;display:block} .card:hover{border-color:#ff0000;transform:translateY(-3px)} .card div{font-size:60px} .card h2{margin:12px 0 8px} .card p{color:#aaa;font-size:14px;line-height:1.6} .btn{display:inline-block;padding:12px 26px;border-radius:25px;font-weight:800;margin-top:14px;color:#fff}</style></head><body>"
+    html += "<nav><div class='logo'>▶️ <span>Clip</span>Frenzy<span style='background:#ff0000;font-size:11px;padding:3px 7px;border-radius:4px;margin-left:6px'>PRO</span></div><a href='/video' style='color:#aaa;text-decoration:none'>Video</a><a href='/live' style='color:#aaa;text-decoration:none'>Live</a><a href='/library' style='color:#FFD600;text-decoration:none;font-weight:800'>Library</a></nav>"
+    html += "<div class='wrap'><div class='hero'><h1>▶️ Clip<span style='color:#ff0000'>Frenzy</span> PRO</h1><p>Best Moment Detection - Low Engagement Segments Skipped<br>Shorts 60 Sec Full Screen 9:16 | Long Form 5 Min Best Moments</p><p style='color:#00c853;font-weight:800'>Choose kya karna hai 👇</p></div>"
+    html += "<div class='grid'>"
+    html += "<a class='card' href='/video'><div>🎬</div><h2>Video Clipper</h2><p>Paste your video URL. ClipFrenzy scans the entire video and extracts only the best moments.</p><span class='btn' style='background:#ff0000'>Open Video Clipper →</span></a>"
+    html += "<a class='card' href='/live'><div>📡</div><h2>Live Clipper</h2><p>Paste your live stream URL. High-engagement moments from live stream - Low-engagement skipped.</p><span class='btn' style='background:#3ea6ff'>Open Live Clipper →</span></a>"
+    html += "<a class='card' href='/library'><div>📚</div><h2>Library / History</h2><p>All your generated clips in one place. Play, Download, Copy Title, Tags & Description.</p><span class='btn' style='background:#FFD600;color:#000'>Open Library →</span></a>"
+    html += "</div>"
+    html += dev_card()
+    html += "</div></body></html>"
+    return html
 
 @app.route("/video")
 def video_page():
@@ -368,7 +380,6 @@ def live_status_route():
 @app.route("/video/clips")
 def video_clips_route():
     gid = get_guest_id()
-    # FIX: Sirf isi user ke clips - purane public wale nahi
     my = [c for c in video_clips if c.get("guest_id") == gid]
     lib = [c for c in library_clips if c.get("guest_id") == gid]
     seen = set(); out = []

@@ -37,13 +37,16 @@ def page(title, body):
     h1{{text-align:center;color:#ff2d55;font-size:32px;margin:10px 0}} h2{{text-align:center;margin-top:0}}
     input{{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;background:#1e1e1e;color:white;box-sizing:border-box}}
     button{{width:100%;padding:12px;background:#ff2d55;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;margin:8px 0}}
-    .gbtn{{background:white;color:black}} .pbtn{{background:#25D366;color:white}} .back{{background:#444;color:white}}
+    .gbtn{{background:white !important;color:#1f1f1f !important;border:1px solid #dadce0 !important;display:flex !important;align-items:center !important;justify-content:center !important;gap:10px !important;box-shadow:0 1px 3px rgba(0,0,0,0.3);font-weight:600}}
+    .gbtn svg{{width:20px;height:20px;flex-shrink:0}}
+    .pbtn{{background:#25D366;color:white}} .back{{background:#444;color:white}}
     a{{color:#ff7a90;text-decoration:none}} .nav{{text-align:center;margin-top:20px}}
     .clip{{background:#2a2a2a;padding:12px;border-radius:10px;margin:10px 0}}
     .pass-box{{position:relative}} .eye{{position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;background:none;border:none;width:auto;padding:0;font-size:18px}}
     .error{{background:#ff2d5533;border:1px solid #ff2d55;padding:10px;border-radius:8px;text-align:center;font-size:13px}}
     .success{{background:#25D36633;border:1px solid #25D366;padding:10px;border-radius:8px;text-align:center;font-size:13px}}
     .hint{{font-size:12px;color:#aaa;text-align:center}}
+    .or-line{{display:flex;align-items:center;gap:10px;color:#888;font-size:13px;margin:15px 0}} .or-line::before,.or-line::after{{content:'';flex:1;height:1px;background:#444}}
     </style>
     <script>
     function toggle(id, btn){{ var x=document.getElementById(id); if(x.type==='password'){{x.type='text'; btn.innerHTML='🙈';}} else {{x.type='password'; btn.innerHTML='👁️';}} }}
@@ -55,6 +58,8 @@ def page(title, body):
     </body></html>
     """
 
+GOOGLE_BTN = """<a href='/google-login' style='text-decoration:none'><button class='gbtn' type='button'><svg viewBox='0 0 24 24'><path fill='#4285F4' d='M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z'/><path fill='#34A853' d='M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24z'/><path fill='#FBBC05' d='M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29a12 12 0 0 0 0 10.76l3.98-3.09z'/><path fill='#EA4335' d='M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.98 11.98 0 0 0 12 0 11.99 11.99 0 0 0 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z'/></svg> Continue with Google</button></a>"""
+
 @app.route("/")
 def home():
     u = get_user()
@@ -63,14 +68,17 @@ def home():
 
 @app.route("/signup")
 def signup():
-    return page("Create Account", """
+    body = f"""
     <div class='section'><h3>Signup kaise karna hai? Choose karo 👇</h3>
     <a href='/signup-username'><button type='button'>👤 Username & Password se Signup</button></a>
-    <a href='/google-login'><button class='gbtn' type='button'>G Google se Continue</button></a>
+    <div class='or-line'>OR</div>
+    {GOOGLE_BTN}
+    <div class='or-line'>OR</div>
     <a href='/signup-phone'><button class='pbtn' type='button'>📱 Mobile Number se Signup</button></a>
     </div>
     <p><center>Already have account? <a href='/login'>Login</a></center></p>
-    """)
+    """
+    return page("Create Account", body)
 
 @app.route("/signup-username", methods=["GET","POST"])
 def signup_username():
@@ -142,21 +150,23 @@ def signup_phone():
 @app.route("/google-login")
 def google_login():
     return page("Google Login", """
-    <div class='section'><h3>G Google se Login</h3>
-    <p><center>Google Login jaldi aa raha hai!</center></p>
+    <div class='section'><h3>Google se Login</h3>
+    <p><center>Google Login jaldi aa raha hai!<br><br>Iske liye Google Cloud se FREE Client ID chahiye.<br>Tab tak Username ya Mobile se Signup kar lo.</center></p>
     </div>
     <a href='/signup'><button class='back' type='button'>⬅ Back</button></a>
     """)
 
 @app.route("/login")
 def login():
-    return page("Welcome Back", """
+    body = f"""
     <div class='section'><h3>Login kaise karna hai? Choose karo 👇</h3>
     <a href='/login-username'><button type='button'>👤 Username / Mobile se Login</button></a>
-    <a href='/google-login'><button class='gbtn' type='button'>G Google se Login</button></a>
+    <div class='or-line'>OR</div>
+    {GOOGLE_BTN}
     </div>
     <p><center>New user? <a href='/signup'>Signup</a> | <a href='/forgot-password'>Forgot Password?</a></center></p>
-    """)
+    """
+    return page("Welcome Back", body)
 
 @app.route("/login-username", methods=["GET","POST"])
 def login_username():

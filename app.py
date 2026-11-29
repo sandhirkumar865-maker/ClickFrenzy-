@@ -1,7 +1,7 @@
 # ClipFrenzy PRO - Professional Edition - Best Moment Detection + Library + Background Processing + Full-Screen Shorts
 # HOME: http://127.0.0.1:5000  |  VIDEO: /video  |  LIVE: /live  |  LIBRARY: /library
 import os, subprocess, json, re, threading, shutil, urllib.request, webbrowser, time, glob, uuid
-from flask import Flask, render_template_string, request, jsonify, send_from_directory, session
+from flask import Flask, render_template_string, request, jsonify, send_from_directory, session, redirect
 
 base = os.path.dirname(os.path.abspath(__file__))
 temp_dir = os.path.join(base, "TEMP_CLIPS")
@@ -102,8 +102,6 @@ video_status = {"text": "Ready", "pct": 0, "done": False, "running": False, "sta
 live_status = {"text": "Ready", "pct": 0, "done": False, "running": False, "start_time": 0, "chat_speed": "Normal", "minutes": 0, "clips": 0, "skipped": 0, "hot": 0}
 video_stop = False
 live_stop = False
-video_long_buffer = []
-live_long_buffer = []
 
 def get_volume(full, s=0, e=60):
     cmd = ["ffmpeg", "-ss", str(s), "-t", str(e-s), "-i", full, "-af", "volumedetect", "-vn", "-sn", "-dn", "-f", "null", "NUL"]
@@ -238,12 +236,12 @@ async function loadClips(auto=true){
   let g=document.getElementById('grid'); g.innerHTML='';
   clips.forEach((c,i)=>{
     let div=document.createElement('div'); div.className='card';
-    div.innerHTML=`<div class="thumb-wrap"><img src="/thumb/${c.file}"><span>${c.duration||''}</span></div><div class="card-body"><h3>${c.title}</h3><span class="badge ${c.is_shorts?'shorts':'long'}">${c.is_shorts?'SHORTS':'LONG FORM'}</span><span class="moment-badge">${c.moment||''}</span>${c.is_live?'<span class="live-badge">LIVE</span>':''}${c.is_hot?'<span class="hot-badge">🔥 HOT</span>':''}<div class="ctags">${(c.tags||[]).join(' • ')}</div><div class="cdesc">${c.desc||''}</div><div class="cbtns"><button style="background:#ff0000" onclick="playClip(${i},event)">▶ Play</button><button style="background:#3ea6ff" onclick="downloadClip('${c.file}',event)">⬇ Download</button><button style="background:#272727" onclick="copyText('${c.title.replace(/'/g,"")} ',event)">Copy Title</button></div></div>`;
+    div.innerHTML='<div class="thumb-wrap"><img src="/thumb/'+c.file+'"><span>'+(c.duration||'')+'</span></div><div class="card-body"><h3>'+c.title+'</h3><span class="badge '+(c.is_shorts?'shorts':'long')+'">'+(c.is_shorts?'SHORTS':'LONG FORM')+'</span><span class="moment-badge">'+(c.moment||'')+'</span>'+(c.is_live?'<span class="live-badge">LIVE</span>':'')+(c.is_hot?'<span class="hot-badge">HOT</span>':'')+'<div class="ctags">'+(c.tags||[]).join(' - ')+'</div><div class="cdesc">'+(c.desc||'')+'</div><div class="cbtns"><button style="background:#ff0000" onclick="playClip('+i+',event)">Play</button><button style="background:#3ea6ff" onclick="downloadClip(&quot;'+c.file+'&quot;,event)">Download</button></div></div>';
     div.onclick=()=>playClip(i); g.appendChild(div);
   });
   if(auto && clips.length) playClip(0);
 }
-function playClip(i,e){ if(e) e.stopPropagation(); selected=clips[i]; let v=document.getElementById('mainVideo'); v.src='/clip/'+selected.file; v.play(); document.getElementById('pTitle').innerText=selected.title; document.getElementById('pTags').innerText=(selected.tags||[]).join(' • '); document.getElementById('pDesc').innerText=selected.desc||''; let th=document.getElementById('pThumb'); if(selected.thumb){ th.src='/thumb/'+selected.file; th.style.display='block'; } document.getElementById('dlBtn').onclick=()=>downloadClip(selected.file); }
+function playClip(i,e){ if(e) e.stopPropagation(); selected=clips[i]; let v=document.getElementById('mainVideo'); v.src='/clip/'+selected.file; v.play(); document.getElementById('pTitle').innerText=selected.title; document.getElementById('pTags').innerText=(selected.tags||[]).join(' - '); document.getElementById('pDesc').innerText=selected.desc||''; let th=document.getElementById('pThumb'); if(selected.thumb){ th.src='/thumb/'+selected.file; th.style.display='block'; } document.getElementById('dlBtn').onclick=()=>downloadClip(selected.file); }
 function downloadClip(f,e){ if(e) e.stopPropagation(); window.open('/download/'+f,'_blank'); }
 function copyText(t,e){ if(e) e.stopPropagation(); navigator.clipboard.writeText(t); alert('Copied!'); }
 function copyTitle(){ if(selected) copyText(selected.title); }
@@ -254,14 +252,12 @@ checkIfAlreadyRunning(); loadClips(false);
     html = html.replace("__TITLE__", title_txt).replace("__SUB__", sub_txt).replace("__BTN__", btn_txt).replace("__API__", api_pre).replace("__OTHER_LINK__", other_link).replace("__OTHER_TXT__", other_txt).replace("__URL__", default_url).replace("__ACTIVE_VIDEO__", active_video).replace("__ACTIVE_LIVE__", active_live).replace("__DEV_CARD__", dev_card())
     return html
 
-# ---------- PROCESSING (Video + Live) ----------
 def process_video(url, sens):
     global video_stop
     video_status.update({"running": True, "done": False, "pct": 5, "text": "Downloading video...", "start_time": time.time()})
     try:
         os.makedirs(temp_dir, exist_ok=True)
         full = os.path.join(temp_dir, "full.mp4")
-        # yt-dlp download
         subprocess.run(["yt-dlp", "-f", "mp4", "-o", full, url], capture_output=True)
         if not os.path.exists(full):
             video_status.update({"text": "Download failed - Check URL", "running": False}); return
@@ -269,42 +265,38 @@ def process_video(url, sens):
         r = subprocess.run(dur_cmd, capture_output=True, text=True)
         try: duration = int(float(r.stdout.strip()))
         except: duration = 600
-        video_status.update({"pct": 20, "text": f"Scanning {duration}s for best moments..."})
-        # Scan in 60s chunks, pick high volume moments
+        video_status.update({"pct": 20, "text": "Scanning " + str(duration) + "s for best moments..."})
         chunks = []
         for s in range(0, duration, 60):
             if video_stop: break
             e = min(s+60, duration)
             vol = get_volume(full, s, e)
             chunks.append((s, e, vol))
-            video_status.update({"pct": 20 + int((s/duration)*40), "text": f"Scanning {s}s - {e}s | Volume {vol}"})
+            video_status.update({"pct": 20 + int((s/duration)*40), "text": "Scanning " + str(s) + "s - " + str(e) + "s"})
         chunks_sorted = sorted(chunks, key=lambda x: x[2], reverse=True)[:6]
         video_status.update({"pct": 65, "text": "Creating best clips..."})
         video_clips.clear()
         for i, (s, e, vol) in enumerate(sorted(chunks_sorted)):
             if video_stop: break
-            # Shorts 60s + Long 5min logic - yaha 60s clip ban raha hai
-            out_name = f"clip_{int(time.time())}_{i}.mp4"
+            out_name = "clip_" + str(int(time.time())) + "_" + str(i) + ".mp4"
             out_path = os.path.join(temp_dir, out_name)
             subprocess.run(["ffmpeg", "-y", "-ss", str(s), "-t", "60", "-i", full, "-vf", "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2", "-c:a", "aac", out_path], capture_output=True)
             if not os.path.exists(out_path): continue
             thumb_name = out_name.replace(".mp4", ".jpg")
             make_thumb(out_path, os.path.join(temp_dir, thumb_name))
             title, desc, tags, moment = make_moment_meta("Video", ["viral", "shorts"], s, e, i+1, vol, duration)
-            clip = {"file": out_name, "title": title, "desc": desc, "tags": tags, "moment": moment, "duration": f"{s}s - {e}s", "is_shorts": True, "is_live": False, "is_hot": vol > -20, "thumb": thumb_name}
+            clip = {"file": out_name, "title": title, "desc": desc, "tags": tags, "moment": moment, "duration": str(s) + "s - " + str(e) + "s", "is_shorts": True, "is_live": False, "is_hot": vol > -20, "thumb": thumb_name}
             video_clips.append(clip)
             add_to_library(clip)
             video_status.update({"clips": len(video_clips), "pct": 65 + i*5})
-        video_status.update({"pct": 100, "text": f"Done! {len(video_clips)} best clips created", "running": False, "done": True})
+        video_status.update({"pct": 100, "text": "Done! " + str(len(video_clips)) + " best clips created", "running": False, "done": True})
     except Exception as ex:
-        video_status.update({"text": f"Error: {ex}", "running": False})
+        video_status.update({"text": "Error: " + str(ex), "running": False})
 
 def process_live(url, sens):
     global live_stop
     live_status.update({"running": True, "done": False, "pct": 5, "text": "Connecting to live stream...", "start_time": time.time()})
-    # Live ka same logic - video wale jaisa hi, bas LIVE tag ke saath
     process_video(url, sens)
-    # Live clips ko live_clips me bhi daalo
     for c in video_clips:
         c["is_live"] = True
         if c not in live_clips:
@@ -377,11 +369,8 @@ def live_status_route():
 @app.route("/video/clips")
 def video_clips_route():
     gid = get_guest_id()
-    # Video page pe sirf isi user ke clips - purane public wale bhi dikhenge
     my = [c for c in video_clips if c.get("guest_id", "user_public") in (gid, "user_public")]
-    # Library se bhi isi user ke clips add karo
     lib = [c for c in library_clips if c.get("guest_id", "user_public") in (gid, "user_public")]
-    # Dono ko mix karke unique rakho
     seen = set(); out = []
     for c in my + lib:
         if c.get("file") not in seen:
@@ -400,7 +389,6 @@ def serve_clip(name):
 
 @app.route("/thumb/<name>")
 def serve_thumb(name):
-    # thumb file .mp4 -> .jpg
     jpg = name.replace(".mp4", ".jpg")
     p = os.path.join(temp_dir, jpg)
     if os.path.exists(p):
@@ -416,10 +404,9 @@ def library():
     gid = get_guest_id()
     q = request.args.get("q", "").lower()
     filt = request.args.get("filter", "")
-    # SIRF ISI USER KE CLIPS - YAHI EK CHANGE HAI
     my_clips = [c for c in library_clips if c.get("guest_id", "user_public") in (gid, "user_public") or c.get("guest_id") is None]
     if q:
-        my_clips = [c for c in my_clips if q in c.get("title","").lower() or q in c.get("desc","").lower() or q in " ".join(c.get("tags",[])).lower()]
+        my_clips = [c for c in my_clips if q in c.get("title","").lower() or q in c.get("desc","").lower()]
     if filt == "shorts":
         my_clips = [c for c in my_clips if c.get("is_shorts")]
     if filt == "long":
@@ -427,37 +414,41 @@ def library():
     total = len(my_clips)
     cards = ""
     for c in my_clips:
+        fname = c.get("file","")
+        title = c.get("title","").replace('"', '').replace("'", "")
+        desc = c.get("desc","")
         tags_html = " • ".join(c.get("tags", []))
-        cards += f"""
-        <div class="card" onclick="document.getElementById('libVideo').src='/clip/{c.get('file','')}';document.getElementById('libVideo').play();document.getElementById('libTitle').innerText=`{c.get('title','').replace('`','')}`">
-          <div style="padding:16px">
-            <h3 style="font-size:15px;min-height:44px">{c.get('title','')}</h3>
-            <span class="badge {'shorts' if c.get('is_shorts') else 'long'}" style="display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:800;margin:8px 0;background:{'#ff0000' if c.get('is_shorts') else '#3ea6ff'}">{'SHORTS' if c.get('is_shorts') else 'LONG FORM'}</span>
-            <span style="display:inline-block;background:#FF6D00;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:800;margin-left:6px">{c.get('moment','')}</span>
-            <p style="color:#aaa;font-size:12px;margin:6px 0">{c.get('date','')} | {c.get('duration','')}</p>
-            <p style="color:#ffd600;font-size:12px;font-weight:700">{tags_html}</p>
-            <p style="color:#aaa;font-size:13px;height:60px;overflow:hidden">{c.get('desc','')}</p>
-            <div style="display:flex;gap:8px;margin-top:10px"><button style="background:#ff0000;color:#fff;border:0;padding:8px 14px;border-radius:20px;font-weight:700;cursor:pointer" onclick="event.stopPropagation();document.getElementById('libVideo').src='/clip/{c.get('file','')}';document.getElementById('libVideo').play()">▶ Play</button><a href="/download/{c.get('file','')}" onclick="event.stopPropagation()"><button style="background:#3ea6ff;color:#fff;border:0;padding:8px 14px;border-radius:20px;font-weight:700;cursor:pointer">⬇ Download</button></a><button style="background:#eee;color:#333;border:0;padding:8px 14px;border-radius:20px;font-weight:700;cursor:pointer" onclick="event.stopPropagation();navigator.clipboard.writeText(`{c.get('title','').replace('`','')}`);alert('Copied!')">Copy Title</button></div>
-          </div>
-        </div>
-        """
+        date = c.get("date","")
+        duration = c.get("duration","")
+        moment = c.get("moment","")
+        badge = "SHORTS" if c.get("is_shorts") else "LONG FORM"
+        badge_color = "#ff0000" if c.get("is_shorts") else "#3ea6ff"
+        cards += '<div class="card"><div style="padding:16px">'
+        cards += '<h3 style="font-size:15px;min-height:44px">' + title + '</h3>'
+        cards += '<span style="display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:800;margin:8px 0;background:' + badge_color + '">' + badge + '</span>'
+        cards += '<span style="display:inline-block;background:#FF6D00;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:800;margin-left:6px">' + moment + '</span>'
+        cards += '<p style="color:#aaa;font-size:12px;margin:6px 0">' + date + ' | ' + duration + '</p>'
+        cards += '<p style="color:#ffd600;font-size:12px;font-weight:700">' + tags_html + '</p>'
+        cards += '<p style="color:#aaa;font-size:13px;height:60px;overflow:hidden">' + desc + '</p>'
+        cards += '<div style="display:flex;gap:8px;margin-top:10px">'
+        cards += '<a href="/clip/' + fname + '" target="_blank"><button style="background:#ff0000;color:#fff;border:0;padding:8px 14px;border-radius:20px;font-weight:700;cursor:pointer">Play</button></a>'
+        cards += '<a href="/download/' + fname + '"><button style="background:#3ea6ff;color:#fff;border:0;padding:8px 14px;border-radius:20px;font-weight:700;cursor:pointer">Download</button></a>'
+        cards += '</div></div></div>'
     if not cards:
-        cards = "<div style='text-align:center;padding:50px;color:#aaa'>🎬<br><br>Abhi koi clip nahi hai.<br>Video / Live se clip banao, yaha save hoga.</div>"
-    html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Library - ClipFrenzy</title>
-    <style>*{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}}body{{background:#0f0f0f;color:#fff}}nav{{background:#000;display:flex;gap:16px;padding:12px 20px;align-items:center}}.logo{{font-size:24px;font-weight:900}}.logo span{{color:#ff0000}}.wrap{{max-width:1200px;margin:0 auto;padding:20px}}.grid{{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}}@media(max-width:700px){{.grid{{grid-template-columns:1fr}}}}.card{{background:#1f1f1f;border:1px solid #303030;border-radius:16px;overflow:hidden;cursor:pointer}}.card:hover{{border-color:#555}}.topbar a{{padding:10px 18px;border-radius:25px;font-weight:800;text-decoration:none;color:#fff}}.topbar a.active{{background:#ff0000}}.topbar a.inactive{{background:#272727}}.filter-btn{{padding:9px 16px;border-radius:20px;border:0;font-weight:700;cursor:pointer;color:#fff}} .search{{width:100%;padding:13px;border-radius:10px;border:1px solid #333;background:#121212;color:#fff;margin:14px 0}}</style></head><body>
-    <nav><div class="logo">▶️ <span>Clip</span>Frenzy<span style="background:#ff0000;font-size:11px;padding:3px 7px;border-radius:4px;margin-left:6px">PRO</span></div><a href="/video" style="color:#aaa;text-decoration:none">Video</a><a href="/live" style="color:#aaa;text-decoration:none">Live</a><a href="/library" style="color:#FFD600;text-decoration:none;font-weight:800">Library</a></nav>
-    <div class="wrap"><div class="topbar" style="display:flex;gap:10px;flex-wrap:wrap"><a href="/video" class="inactive">Video Clipper</a><a href="/live" class="inactive">Live Clipper</a><a href="/library" class="active">Library / History</a><a href="/" class="inactive">Home</a></div>
-    <h1 style="margin-top:18px">Library / History - All Generated Clips</h1><p style="color:#aaa;font-size:13px;margin:6px 0">Total Clips: {total} | Clips are stored permanently and remain available after restart</p>
-    <form method="get" action="/library"><input class="search" name="q" placeholder="Search by title, moment or tags..."></form>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><a href="/library"><button class="filter-btn" style="background:#ff0000">All Clips</button></a><a href="/library?filter=shorts"><button class="filter-btn" style="background:#00c2ff">Shorts Only</button></a><a href="/library?filter=long"><button class="filter-btn" style="background:#00c853">Long Form Only</button></a><a href="/library?filter=use"><button class="filter-btn" style="background:#FFD600;color:#000">Use Only</button></a><a href="/video"><button class="filter-btn" style="background:#272727">+ Create New Clip</button></a></div>
-    <div style="background:#1f1f1f;border:1px solid #303030;border-radius:16px;overflow:hidden;margin-top:20px"><video id="libVideo" controls style="width:100%;max-height:400px;background:#000"></video><div style="padding:14px"><h2 id="libTitle">Select a clip to play</h2></div></div>
-    <div class="grid">{cards}</div>
-    {dev_card()}
-    </div></body></html>"""
-    return render_template_string(html)
+        cards = "<div style='text-align:center;padding:50px;color:#aaa'>Abhi koi clip nahi hai.<br>Video / Live se clip banao, yaha save hoga.</div>"
+    html = "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Library - ClipFrenzy</title>"
+    html += "<style>body{background:#0f0f0f;color:#fff;font-family:Arial} .wrap{max-width:1200px;margin:0 auto;padding:20px} .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px} .card{background:#1f1f1f;border:1px solid #303030;border-radius:16px;overflow:hidden} .search{width:100%;padding:13px;border-radius:10px;border:1px solid #333;background:#121212;color:#fff;margin:14px 0} .fbtn{padding:9px 16px;border-radius:20px;border:0;font-weight:700;cursor:pointer;color:#fff}</style></head><body>"
+    html += "<div class='wrap'><h1>Library / History - All Generated Clips</h1><p style='color:#aaa'>Total Clips: " + str(total) + " | Clips are stored permanently</p>"
+    html += "<form method='get' action='/library'><input class='search' name='q' placeholder='Search by title, moment or tags...'></form>"
+    html += "<div style='display:flex;gap:10px;flex-wrap:wrap'><a href='/library'><button class='fbtn' style='background:#ff0000'>All Clips</button></a><a href='/library?filter=shorts'><button class='fbtn' style='background:#00c2ff'>Shorts Only</button></a><a href='/library?filter=long'><button class='fbtn' style='background:#00c853'>Long Form Only</button></a><a href='/video'><button class='fbtn' style='background:#272727'>+ Create New Clip</button></a></div>"
+    html += "<div class='grid'>" + cards + "</div>"
+    html += dev_card()
+    html += "</div></body></html>"
+    return html
 
 if __name__ == "__main__":
-    print("ClipFrenzy PRO Running - http://127.0.0.1:5000")
-    try: webbrowser.open("http://127.0.0.1:5000")
+    port = int(os.environ.get("PORT", 5000))
+    print("ClipFrenzy PRO Running - http://127.0.0.1:" + str(port))
+    try: webbrowser.open("http://127.0.0.1:" + str(port))
     except: pass
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    app.run(host="0.0.0.0", port=port, debug=False)

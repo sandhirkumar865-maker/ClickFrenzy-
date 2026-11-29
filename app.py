@@ -1,5 +1,5 @@
 from flask import Flask, request, session, redirect
-import sqlite3, os, re
+import sqlite3, os, re, uuid, secrets
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
@@ -11,10 +11,20 @@ DB = "users.db"
 def init_db():
     con = sqlite3.connect(DB)
     con.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password TEXT, email TEXT, phone TEXT)")
-    con.execute("CREATE TABLE IF NOT EXISTS clips (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, filename TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS clips (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, guest_id TEXT, filename TEXT)")
+    # Purane DB me guest_id column nahi hoga to add kar do
+    try:
+        con.execute("ALTER TABLE clips ADD COLUMN guest_id TEXT")
+        con.commit()
+    except: pass
     con.commit()
     con.close()
 init_db()
+
+def get_guest_id():
+    if "guest_id" not in session:
+        session["guest_id"] = "guest_" + str(uuid.uuid4())[:8]
+    return session["guest_id"]
 
 def get_user():
     uid = session.get("user_id")
@@ -35,25 +45,22 @@ def page(title, body, subtitle=""):
     .box{{max-width:460px;margin:25px auto;background:#161616;padding:28px;border-radius:20px;border:1px solid #2a2a2a;box-shadow:0 10px 40px rgba(0,0,0,0.5)}}
     .section{{background:#1f1f1f;padding:18px;border-radius:14px;margin:15px 0;border:1px solid #2c2c2c}}
     .section h3{{margin:0 0 6px 0;font-size:17px}} .section p{{margin:0;color:#aaa;font-size:13px}}
-    h1{{text-align:center;color:#ff2d55;font-size:32px;margin:10px 0;letter-spacing:-0.5px}} h2{{text-align:center;margin:0;font-size:24px;font-weight:700}}
+    h1{{text-align:center;color:#ff2d55;font-size:32px;margin:10px 0}} h2{{text-align:center;margin:0;font-size:24px;font-weight:700}}
     .subtitle{{text-align:center;color:#999;font-size:14px;margin:8px 0 18px 0;line-height:1.5}}
     input{{width:100%;padding:13px;margin:8px 0;border-radius:10px;border:1px solid #444;background:#111;color:white;font-size:15px}}
     input::placeholder{{color:#999}}
     button{{width:100%;padding:13px;background:#ff2d55;color:white;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;margin:8px 0}}
-    /* --- PROFESSIONAL OPTION CARD --- */
-    .opt{{display:flex;align-items:center;gap:14px;background:#242424;border:1px solid #333;border-radius:14px;padding:14px 16px;margin:12px 0;text-decoration:none;color:white;transition:0.2s}}
-    .opt:hover{{border-color:#ff2d55;background:#2a2a2a;transform:translateY(-1px)}}
+    .opt{{display:flex;align-items:center;gap:14px;background:#242424;border:1px solid #333;border-radius:14px;padding:14px 16px;margin:12px 0;text-decoration:none;color:white}}
     .opt-icon{{width:44px;height:44px;min-width:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}}
     .opt-text{{flex:1}} .opt-text b{{font-size:15px;display:block}} .opt-text span{{font-size:12.5px;color:#aaa}}
     .opt-arrow{{color:#666;font-size:18px}}
     .opt-user .opt-icon{{background:#ff2d5533}} .opt-phone .opt-icon{{background:#25D36633}}
     .opt-google{{background:white !important;color:#1f1f1f !important;border-color:#dadce0 !important}}
     .opt-google .opt-text span{{color:#666}}
-    .opt-google:hover{{background:#f8f9fa !important}}
     .opt-google svg{{width:22px;height:22px}}
-    .gbtn{{background:white !important;color:#1f1f1f !important;border:1px solid #dadce0 !important;display:flex !important;align-items:center !important;justify-content:center !important;gap:10px !important;box-shadow:0 1px 3px rgba(0,0,0,0.3);font-weight:600}}
+    .gbtn{{background:white !important;color:#1f1f1f !important;border:1px solid #dadce0 !important;display:flex !important;align-items:center !important;justify-content:center !important;gap:10px !important;font-weight:600}}
     .gbtn svg{{width:20px;height:20px}}
-    .pbtn{{background:#25D366;color:white}} .back{{background:#333;color:white}}
+    .pbtn{{background:#25D366;color:white}} .back{{background:#333;color:white}} .guestbtn{{background:#333;color:white;border:1px solid #555}}
     a{{color:#ff7a90;text-decoration:none}} .nav{{text-align:center;margin-top:20px;color:#777;font-size:13px}} .nav a{{color:#999}}
     .clip{{background:#2a2a2a;padding:12px;border-radius:10px;margin:10px 0}}
     .pass-box{{position:relative;width:100%}} .pass-box input{{padding-right:48px !important}}
@@ -61,9 +68,10 @@ def page(title, body, subtitle=""):
     .error{{background:#ff2d5533;border:1px solid #ff2d55;padding:10px;border-radius:8px;text-align:center;font-size:13px}}
     .success{{background:#25D36633;border:1px solid #25D366;padding:10px;border-radius:8px;text-align:center;font-size:13px}}
     .hint{{font-size:12px;color:#aaa;text-align:center}}
-    .or-line{{display:flex;align-items:center;gap:10px;color:#666;font-size:12px;margin:16px 0;letter-spacing:1px}} .or-line::before,.or-line::after{{content:'';flex:1;height:1px;background:#333}}
+    .or-line{{display:flex;align-items:center;gap:10px;color:#666;font-size:12px;margin:16px 0}} .or-line::before,.or-line::after{{content:'';flex:1;height:1px;background:#333}}
     .footer-link{{text-align:center;font-size:14px;color:#aaa;margin-top:16px}}
-    .badge{{display:inline-block;background:#ff2d5522;color:#ff7a90;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:0.5px;margin-bottom:10px}}
+    .badge{{display:inline-block;background:#ff2d5522;color:#ff7a90;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;margin-bottom:10px}}
+    .guest-banner{{background:#2a2a00;border:1px solid #555500;padding:10px;border-radius:10px;font-size:13px;text-align:center;margin-bottom:12px}}
     </style>
     <script>
     function toggle(id, btn){{ var x=document.getElementById(id); if(x.type==='password'){{x.type='text'; btn.innerHTML='🙈';}} else {{x.type='password'; btn.innerHTML='👁️';}} }}
@@ -80,29 +88,23 @@ GOOGLE_BTN = """<a href='/google-login' style='text-decoration:none'><button cla
 @app.route("/")
 def home():
     u = get_user()
-    if not u: return redirect("/login")
-    return page("Welcome back", f"Hi {u['username']} 👋, ready to create?", "<form action='/upload' method='post' enctype='multipart/form-data'><input type='file' name='video' required><br><button>Upload Video</button></form><br><center><a href='/library'>📁 My Clips Dekho</a></center>")
+    guest_id = get_guest_id()
+    if u:
+        name = u['username']
+        banner = ""
+    else:
+        name = "Guest"
+        banner = "<div class='guest-banner'>👋 Guest Mode me ho - Teri Library sirf is phone me rahegi.<br><a href='/login'><b>Login karo</b></a> to Library hamesha ke liye save ho jayegi.</div>"
+    return page(f"Hi {name} 👋", f"{banner}<form action='/upload' method='post' enctype='multipart/form-data'><input type='file' name='video' required><br><button>Upload Video</button></form><br><center><a href='/library'>📁 My Library Dekho</a></center><br><center><a href='/login'>Login / Signup</a></center>", "Upload and manage your clips")
 
 @app.route("/signup")
 def signup():
     body = f"""
-    <a href='/signup-username' class='opt opt-user'>
-      <div class='opt-icon'>👤</div>
-      <div class='opt-text'><b>Continue with Username</b><span>Create account with username & password</span></div>
-      <div class='opt-arrow'>›</div>
-    </a>
+    <a href='/signup-username' class='opt opt-user'><div class='opt-icon'>👤</div><div class='opt-text'><b>Continue with Username</b><span>Create account with username & password</span></div><div class='opt-arrow'>›</div></a>
     <div class='or-line'>OR</div>
-    <a href='/google-login' class='opt opt-google'>
-      <div class='opt-icon' style='background:transparent'><svg viewBox='0 0 24 24'><path fill='#4285F4' d='M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z'/><path fill='#34A853' d='M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24z'/><path fill='#FBBC05' d='M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29a12 12 0 0 0 0 10.76l3.98-3.09z'/><path fill='#EA4335' d='M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.98 11.98 0 0 0 12 0 11.99 11.99 0 0 0 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z'/></svg></div>
-      <div class='opt-text'><b>Continue with Google</b><span>Fast & secure signup with Google</span></div>
-      <div class='opt-arrow' style='color:#999'>›</div>
-    </a>
+    <a href='/google-login' class='opt opt-google'><div class='opt-icon' style='background:transparent'><svg viewBox='0 0 24 24'><path fill='#4285F4' d='M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z'/><path fill='#34A853' d='M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24z'/><path fill='#FBBC05' d='M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29a12 12 0 0 0 0 10.76l3.98-3.09z'/><path fill='#EA4335' d='M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.98 11.98 0 0 0 12 0 11.99 11.99 0 0 0 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z'/></svg></div><div class='opt-text'><b>Continue with Google</b><span>Fast & secure signup with Google</span></div><div class='opt-arrow' style='color:#999'>›</div></a>
     <div class='or-line'>OR</div>
-    <a href='/signup-phone' class='opt opt-phone'>
-      <div class='opt-icon'>📱</div>
-      <div class='opt-text'><b>Continue with Mobile</b><span>Signup using your mobile number</span></div>
-      <div class='opt-arrow'>›</div>
-    </a>
+    <a href='/signup-phone' class='opt opt-phone'><div class='opt-icon'>📱</div><div class='opt-text'><b>Continue with Mobile</b><span>Signup using your mobile number</span></div><div class='opt-arrow'>›</div></a>
     <div class='footer-link'>Already have an account? <a href='/login'><b>Log in</b></a></div>
     <p class='hint' style='margin-top:12px'>By continuing, you agree to our Terms & Privacy Policy</p>
     """
@@ -179,7 +181,7 @@ def signup_phone():
 def google_login():
     return page("Google Login", """
     <div class='section'><h3>Google se Login</h3>
-    <p><center>Google Login jaldi aa raha hai!<br><br>Iske liye Google Cloud se FREE Client ID chahiye.<br>Tab tak Username ya Mobile se Signup kar lo.</center></p>
+    <p><center>Google Login jaldi aa raha hai!<br><br>Tab tak Username ya Mobile se Signup kar lo.</center></p>
     </div>
     <a href='/signup'><button class='back' type='button'>⬅ Back</button></a>
     """, "Continue with your Google account")
@@ -187,18 +189,11 @@ def google_login():
 @app.route("/login")
 def login():
     body = f"""
-    <a href='/login-username' class='opt opt-user'>
-      <div class='opt-icon'>👤</div>
-      <div class='opt-text'><b>Continue with Username</b><span>Login with username or mobile number</span></div>
-      <div class='opt-arrow'>›</div>
-    </a>
+    <a href='/login-username' class='opt opt-user'><div class='opt-icon'>👤</div><div class='opt-text'><b>Continue with Username</b><span>Login with username or mobile number</span></div><div class='opt-arrow'>›</div></a>
     <div class='or-line'>OR</div>
-    <a href='/google-login' class='opt opt-google'>
-      <div class='opt-icon' style='background:transparent'><svg viewBox='0 0 24 24'><path fill='#4285F4' d='M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z'/><path fill='#34A853' d='M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24z'/><path fill='#FBBC05' d='M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29a12 12 0 0 0 0 10.76l3.98-3.09z'/><path fill='#EA4335' d='M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.98 11.98 0 0 0 12 0 11.99 11.99 0 0 0 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z'/></svg></div>
-      <div class='opt-text'><b>Continue with Google</b><span>Fast & secure login with Google</span></div>
-      <div class='opt-arrow' style='color:#999'>›</div>
-    </a>
+    <a href='/google-login' class='opt opt-google'><div class='opt-icon' style='background:transparent'><svg viewBox='0 0 24 24'><path fill='#4285F4' d='M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z'/><path fill='#34A853' d='M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24z'/><path fill='#FBBC05' d='M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29a12 12 0 0 0 0 10.76l3.98-3.09z'/><path fill='#EA4335' d='M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.98 11.98 0 0 0 12 0 11.99 11.99 0 0 0 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z'/></svg></div><div class='opt-text'><b>Continue with Google</b><span>Fast & secure login with Google</span></div><div class='opt-arrow' style='color:#999'>›</div></a>
     <div class='footer-link'>New here? <a href='/signup'><b>Create Account</b></a> &nbsp;•&nbsp; <a href='/forgot-password'><b>Forgot Password?</b></a></div>
+    <a href='/'><button class='guestbtn' type='button'>👋 Bina Login ke Continue karo (Guest)</button></a>
     """
     return page("Welcome Back", body, "Log in to continue creating<br>and sharing your clips.")
 
@@ -210,10 +205,16 @@ def login_username():
         con = sqlite3.connect(DB)
         con.row_factory = sqlite3.Row
         u = con.execute("SELECT * FROM users WHERE username=? OR phone=?", (login_id, login_id)).fetchone()
-        con.close()
         if u and check_password_hash(u["password"], pw):
+            # --- GUEST LIBRARY KO ACCOUNT ME SHIFT KARO ---
+            guest_id = session.get("guest_id")
+            if guest_id:
+                con.execute("UPDATE clips SET user_id=?, guest_id=NULL WHERE guest_id=?", (u["id"], guest_id))
+                con.commit()
+            con.close()
             session["user_id"] = u["id"]
-            return redirect("/")
+            return redirect("/library")
+        con.close()
         return page("Login", "<div class='error'>Wrong Username / Mobile / Password</div><br><center><a href='/login-username'>Try Again</a></center>", "Enter your details")
     return page("Login", """
     <form method='post'>
@@ -268,13 +269,16 @@ def logout():
 @app.route("/upload", methods=["POST"])
 def upload():
     u = get_user()
-    if not u: return redirect("/login")
+    guest_id = get_guest_id()
     f = request.files.get("video")
     if not f: return redirect("/")
     name = secure_filename(f.filename)
     f.save(os.path.join("uploads", name))
     con = sqlite3.connect(DB)
-    con.execute("INSERT INTO clips (user_id, filename) VALUES (?,?)", (u["id"], name))
+    if u:
+        con.execute("INSERT INTO clips (user_id, guest_id, filename) VALUES (?,?,?)", (u["id"], None, name))
+    else:
+        con.execute("INSERT INTO clips (user_id, guest_id, filename) VALUES (?,?,?)", (None, guest_id, name))
     con.commit()
     con.close()
     return redirect("/library")
@@ -282,16 +286,25 @@ def upload():
 @app.route("/library")
 def library():
     u = get_user()
-    if not u: return redirect("/login")
+    guest_id = get_guest_id()
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
-    clips = con.execute("SELECT * FROM clips WHERE user_id=? ORDER BY id DESC", (u["id"],)).fetchall()
+    if u:
+        clips = con.execute("SELECT * FROM clips WHERE user_id=? ORDER BY id DESC", (u["id"],)).fetchall()
+        title = f"My Library"
+        subtitle = f"All clips by {u['username']} - Saved in your account ✅"
+    else:
+        clips = con.execute("SELECT * FROM clips WHERE guest_id=? ORDER BY id DESC", (guest_id,)).fetchall()
+        title = "My Library (Guest)"
+        subtitle = "Guest Mode - Login karo to ye Library hamesha save ho jayegi"
     con.close()
     if not clips:
-        items = "<p><center>Abhi koi clip nahi hai. Upload karo!</center></p>"
+        items = "<p><center>Abhi koi clip nahi hai. Upload karo!</center></p><br><center><a href='/'><button type='button'>Upload Karo</button></a></center>"
     else:
         items = "".join([f"<div class='clip'>🎬 {c['filename']}</div>" for c in clips])
-    return page(f"My Library", items, f"All clips by {u['username']}")
+        if not u:
+            items += "<br><a href='/login'><button type='button'>🔐 Login karke Library Save Karo</button></a>"
+    return page(title, items, subtitle)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=10000)

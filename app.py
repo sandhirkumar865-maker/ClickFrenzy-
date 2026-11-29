@@ -29,14 +29,29 @@ def get_user():
     return u
 
 def page(title, body):
-    return f"<h1>ClickFrenzy</h1><h2>{title}</h2>{body}<hr><p><a href='/'>Home</a> | <a href='/library'>My Library</a> | <a href='/logout'>Logout</a></p>"
+    return f"""
+    <html><head><meta name='viewport' content='width=device-width, initial-scale=1'>
+    <style>
+    *{{font-family:Arial}} body{{background:#0f0f0f;color:white;margin:0;padding:20px}}
+    .box{{max-width:420px;margin:30px auto;background:#1e1e1e;padding:25px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,0.5)}}
+    h1{{text-align:center;color:#ff2d55;font-size:32px;margin:10px 0}} h2{{text-align:center;margin-top:0}}
+    input{{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;background:#2a2a2a;color:white;box-sizing:border-box}}
+    button{{width:100%;padding:12px;background:#ff2d55;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}}
+    a{{color:#ff7a90;text-decoration:none}} .nav{{text-align:center;margin-top:20px}}
+    .clip{{background:#2a2a2a;padding:12px;border-radius:10px;margin:10px 0}}
+    </style></head><body>
+    <h1>⚡ ClickFrenzy</h1>
+    <div class='box'><h2>{title}</h2>{body}</div>
+    <div class='nav'><a href='/'>Home</a> | <a href='/library'>My Library</a> | <a href='/logout'>Logout</a></div>
+    </body></html>
+    """
 
 @app.route("/")
 def home():
     u = get_user()
     if not u:
         return redirect(url_for("login"))
-    return page(f"Hi {u['username']}", "<form action='/upload' method='post' enctype='multipart/form-data'><input type='file' name='video' required><br><br><button>Upload Video</button></form><br><a href='/library'>My Clips Dekho</a>")
+    return page(f"Hi {u['username']} 👋", "<form action='/upload' method='post' enctype='multipart/form-data'><input type='file' name='video' required><br><button>Upload Video</button></form><br><center><a href='/library'>📁 My Clips Dekho</a></center>")
 
 @app.route("/signup", methods=["GET","POST"])
 def signup():
@@ -44,7 +59,7 @@ def signup():
         name = request.form.get("username","").strip()
         pw = request.form.get("password","")
         if not name or not pw:
-            return page("Signup", "<p>Fill all fields</p><a href='/signup'>Try Again</a>")
+            return page("Signup", "<p>Fill all fields</p><center><a href='/signup'>Try Again</a></center>")
         con = sqlite3.connect(DB)
         try:
             con.execute("INSERT INTO users (username,password) VALUES (?,?)", (name, generate_password_hash(pw)))
@@ -52,9 +67,9 @@ def signup():
             con.close()
         except:
             con.close()
-            return page("Signup", "<p>Username already taken!</p><a href='/signup'>Try Again</a>")
+            return page("Signup", "<p>Username already taken!</p><center><a href='/signup'>Try Again</a></center>")
         return redirect(url_for("login"))
-    return page("Signup", "<form method='post'><input name='username' placeholder='Username'><br><br><input type='password' name='password' placeholder='Password'><br><br><button>Signup</button></form><p>Already have account? <a href='/login'>Login</a></p>")
+    return page("Create Account", "<form method='post'><input name='username' placeholder='Username'><input type='password' name='password' placeholder='Password'><button>Signup</button></form><p><center>Already have account? <a href='/login'>Login</a></center></p>")
 
 @app.route("/login", methods=["GET","POST"])
 def login():
@@ -68,8 +83,8 @@ def login():
         if u and check_password_hash(u["password"], pw):
             session["user_id"] = u["id"]
             return redirect(url_for("home"))
-        return page("Login", "<p>Wrong username/password</p><a href='/login'>Try Again</a>")
-    return page("Login", "<form method='post'><input name='username' placeholder='Username'><br><br><input type='password' name='password' placeholder='Password'><br><br><button>Login</button></form><p>New user? <a href='/signup'>Signup</a></p>")
+        return page("Login", "<p>Wrong username/password</p><center><a href='/login'>Try Again</a></center>")
+    return page("Welcome Back", "<form method='post'><input name='username' placeholder='Username'><input type='password' name='password' placeholder='Password'><button>Login</button></form><p><center>New user? <a href='/signup'>Signup</a></center></p>")
 
 @app.route("/logout")
 def logout():
@@ -102,10 +117,10 @@ def library():
     clips = con.execute("SELECT * FROM clips WHERE user_id=? ORDER BY id DESC", (u["id"],)).fetchall()
     con.close()
     if not clips:
-        items = "<p>Abhi koi clip nahi hai. Upload karo!</p>"
+        items = "<p><center>Abhi koi clip nahi hai. Upload karo!</center></p>"
     else:
-        items = "".join([f"<p>Video: {c['filename']}</p>" for c in clips])
-    return page(f"My Library - {u['username']} (Sirf Tumhara)", items)
+        items = "".join([f"<div class='clip'>🎬 {c['filename']}</div>" for c in clips])
+    return page(f"My Library - {u['username']}", items)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=10000)

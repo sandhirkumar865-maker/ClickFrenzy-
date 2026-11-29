@@ -1,5 +1,5 @@
 from flask import Flask, request, session, redirect, url_for
-import sqlite3, os
+import sqlite3, os, re
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
@@ -39,7 +39,14 @@ def page(title, body):
     button{{width:100%;padding:12px;background:#ff2d55;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}}
     a{{color:#ff7a90;text-decoration:none}} .nav{{text-align:center;margin-top:20px}}
     .clip{{background:#2a2a2a;padding:12px;border-radius:10px;margin:10px 0}}
-    </style></head><body>
+    .pass-box{{position:relative}} .eye{{position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;background:none;border:none;width:auto;padding:0;font-size:18px}}
+    .error{{background:#ff2d5533;border:1px solid #ff2d55;padding:10px;border-radius:8px;text-align:center;font-size:13px}}
+    .hint{{font-size:12px;color:#aaa;text-align:center}}
+    </style>
+    <script>
+    function toggle(id, btn){{ var x=document.getElementById(id); if(x.type==='password'){{x.type='text'; btn.innerHTML='🙈';}} else {{x.type='password'; btn.innerHTML='👁️';}} }}
+    </script>
+    </head><body>
     <h1>⚡ ClickFrenzy</h1>
     <div class='box'><h2>{title}</h2>{body}</div>
     <div class='nav'><a href='/'>Home</a> | <a href='/library'>My Library</a> | <a href='/logout'>Logout</a></div>
@@ -58,8 +65,14 @@ def signup():
     if request.method == "POST":
         name = request.form.get("username","").strip()
         pw = request.form.get("password","")
-        if not name or not pw:
-            return page("Signup", "<p>Fill all fields</p><center><a href='/signup'>Try Again</a></center>")
+        cpw = request.form.get("confirm_password","")
+        # SECURITY CHECK
+        if len(name) < 4 or not re.match(r'^[a-zA-Z0-9_]+$', name):
+            return page("Create Account", "<div class='error'>Username kam se kam 4 ka ho, sirf A-Z, 0-9, _ allowed hai</div><br><center><a href='/signup'>Try Again</a></center>")
+        if pw != cpw:
+            return page("Create Account", "<div class='error'>Password aur Confirm Password same nahi hai!</div><br><center><a href='/signup'>Try Again</a></center>")
+        if len(pw) < 8 or not re.search(r'[A-Z]', pw) or not re.search(r'[0-9]', pw):
+            return page("Create Account", "<div class='error'>Password kam se kam 8 ka ho, 1 Capital Letter + 1 Number hona chahiye!</div><br><center><a href='/signup'>Try Again</a></center>")
         con = sqlite3.connect(DB)
         try:
             con.execute("INSERT INTO users (username,password) VALUES (?,?)", (name, generate_password_hash(pw)))
@@ -67,9 +80,18 @@ def signup():
             con.close()
         except:
             con.close()
-            return page("Signup", "<p>Username already taken!</p><center><a href='/signup'>Try Again</a></center>")
+            return page("Create Account", "<div class='error'>Username already taken!</div><br><center><a href='/signup'>Try Again</a></center>")
         return redirect(url_for("login"))
-    return page("Create Account", "<form method='post'><input name='username' placeholder='Username'><input type='password' name='password' placeholder='Password'><button>Signup</button></form><p><center>Already have account? <a href='/login'>Login</a></center></p>")
+    form = """
+    <form method='post'>
+    <input name='username' placeholder='Username (min 4)' required>
+    <div class='pass-box'><input type='password' id='p1' name='password' placeholder='Password' required><button type='button' class='eye' onclick="toggle('p1', this)">👁️</button></div>
+    <div class='pass-box'><input type='password' id='p2' name='confirm_password' placeholder='Confirm Password' required><button type='button' class='eye' onclick="toggle('p2', this)">👁️</button></div>
+    <p class='hint'>Password: Min 8 char, 1 Capital + 1 Number</p>
+    <button>Signup</button></form>
+    <p><center>Already have account? <a href='/login'>Login</a></center></p>
+    """
+    return page("Create Account", form)
 
 @app.route("/login", methods=["GET","POST"])
 def login():
@@ -83,8 +105,15 @@ def login():
         if u and check_password_hash(u["password"], pw):
             session["user_id"] = u["id"]
             return redirect(url_for("home"))
-        return page("Login", "<p>Wrong username/password</p><center><a href='/login'>Try Again</a></center>")
-    return page("Welcome Back", "<form method='post'><input name='username' placeholder='Username'><input type='password' name='password' placeholder='Password'><button>Login</button></form><p><center>New user? <a href='/signup'>Signup</a></center></p>")
+        return page("Welcome Back", "<div class='error'>Wrong username/password</div><br><center><a href='/login'>Try Again</a></center>")
+    form = """
+    <form method='post'>
+    <input name='username' placeholder='Username' required>
+    <div class='pass-box'><input type='password' id='lp' name='password' placeholder='Password' required><button type='button' class='eye' onclick="toggle('lp', this)">👁️</button></div>
+    <button>Login</button></form>
+    <p><center>New user? <a href='/signup'>Signup</a></center></p>
+    """
+    return page("Welcome Back", form)
 
 @app.route("/logout")
 def logout():

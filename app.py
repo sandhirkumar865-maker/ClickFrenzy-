@@ -42,9 +42,11 @@ def page(title, body):
     .section h3{{margin:0 0 12px 0;font-size:16px}}
     h1{{text-align:center;color:#ff2d55;font-size:32px;margin:10px 0}} h2{{text-align:center;margin-top:0}}
     input{{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;background:#1e1e1e;color:white;box-sizing:border-box}}
-    button{{width:100%;padding:12px;background:#ff2d55;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}}
+    button{{width:100%;padding:12px;background:#ff2d55;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;margin:8px 0}}
     .gbtn{{background:white;color:black}}
     .pbtn{{background:#25D366;color:white}}
+    .ubtn{{background:#ff2d55;color:white}}
+    .back{{background:#444;color:white}}
     a{{color:#ff7a90;text-decoration:none}} .nav{{text-align:center;margin-top:20px}}
     .clip{{background:#2a2a2a;padding:12px;border-radius:10px;margin:10px 0}}
     .pass-box{{position:relative}} .eye{{position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;background:none;border:none;width:auto;padding:0;font-size:18px}}
@@ -68,19 +70,32 @@ def home():
         return redirect(url_for("login"))
     return page(f"Hi {u['username']} 👋", "<form action='/upload' method='post' enctype='multipart/form-data'><input type='file' name='video' required><br><button>Upload Video</button></form><br><center><a href='/library'>📁 My Clips Dekho</a></center>")
 
-# ---------- SECTION 1 : USERNAME + PASSWORD - NO EMAIL ----------
-@app.route("/signup", methods=["GET","POST"])
+# ---------- STEP 1 : SIRF 3 OPTION DIKHEGA ----------
+@app.route("/signup")
 def signup():
+    body = """
+    <div class='section'><h3>Signup kaise karna hai? Choose karo 👇</h3>
+    <a href='/signup-username'><button class='ubtn' type='button'>👤 Username & Password se Signup</button></a>
+    <a href='/google-login'><button class='gbtn' type='button'>G Google se Continue</button></a>
+    <a href='/signup-phone'><button class='pbtn' type='button'>📱 Mobile Number se Signup</button></a>
+    </div>
+    <p><center>Already have account? <a href='/login'>Login</a></center></p>
+    """
+    return page("Create Account", body)
+
+# ---------- OPTION 1 : SIRF USERNAME WALA KHULEGA ----------
+@app.route("/signup-username", methods=["GET","POST"])
+def signup_username():
     if request.method == "POST":
         name = request.form.get("username","").strip()
         pw = request.form.get("password","")
         cpw = request.form.get("confirm_password","")
         if len(name) < 4 or not re.match(r'^[a-zA-Z0-9_]+$', name):
-            return page("Create Account", "<div class='error'>Username min 4 ka ho</div><br><center><a href='/signup'>Try Again</a></center>")
+            return page("Username Signup", "<div class='error'>Username min 4 ka ho</div><br><center><a href='/signup-username'>Try Again</a></center>")
         if pw != cpw:
-            return page("Create Account", "<div class='error'>Password same nahi hai!</div><br><center><a href='/signup'>Try Again</a></center>")
+            return page("Username Signup", "<div class='error'>Password same nahi hai!</div><br><center><a href='/signup-username'>Try Again</a></center>")
         if len(pw) < 8 or not re.search(r'[A-Z]', pw) or not re.search(r'[0-9]', pw):
-            return page("Create Account", "<div class='error'>Password min 8 ka, 1 Capital + 1 Number chahiye!</div><br><center><a href='/signup'>Try Again</a></center>")
+            return page("Username Signup", "<div class='error'>Password min 8 ka, 1 Capital + 1 Number chahiye!</div><br><center><a href='/signup-username'>Try Again</a></center>")
         con = sqlite3.connect(DB)
         try:
             con.execute("INSERT INTO users (username,password) VALUES (?,?)", (name, generate_password_hash(pw)))
@@ -88,13 +103,11 @@ def signup():
             con.close()
         except:
             con.close()
-            return page("Create Account", "<div class='error'>Username pehle se hai!</div><br><center><a href='/signup'>Try Again</a></center>")
+            return page("Username Signup", "<div class='error'>Username pehle se hai!</div><br><center><a href='/signup-username'>Try Again</a></center>")
         return redirect(url_for("login"))
-
     form = """
-    <!-- SECTION 1 - SIRF USERNAME + PASSWORD -->
     <form method='post'>
-    <div class='section'><h3>1️⃣ Username & Password se Signup</h3>
+    <div class='section'><h3>👤 Username & Password se Signup</h3>
     <input name='username' placeholder='Username' required>
     <div class='pass-box'><input type='password' id='p1' name='password' placeholder='Password' required><button type='button' class='eye' onclick="toggle('p1', this)">👁️</button></div>
     <div class='pass-box'><input type='password' id='p2' name='confirm_password' placeholder='Confirm Password' required><button type='button' class='eye' onclick="toggle('p2', this)">👁️</button></div>
@@ -102,53 +115,70 @@ def signup():
     <button>Signup</button>
     </div>
     </form>
+    <a href='/signup'><button class='back' type='button'>⬅ Back</button></a>
+    """
+    return page("Username Signup", form)
 
-    <!-- SECTION 2 -->
-    <div class='section'><h3>2️⃣ Google Account se Login</h3>
-    <a href='/google-login'><button class='gbtn' type='button'>G Google se Continue</button></a>
-    </div>
-
-    <!-- SECTION 3 -->
-    <form method='post' action='/signup-phone'>
-    <div class='section'><h3>3️⃣ Mobile Number se Signup</h3>
+# ---------- OPTION 3 : SIRF MOBILE WALA KHULEGA ----------
+@app.route("/signup-phone", methods=["GET","POST"])
+def signup_phone():
+    if request.method == "POST":
+        phone = request.form.get("phone","").strip()
+        pw = request.form.get("password","")
+        cpw = request.form.get("confirm_password","")
+        if len(phone) < 10:
+            return page("Mobile Signup", "<div class='error'>Sahi Mobile Number likho!</div><br><center><a href='/signup-phone'>Try Again</a></center>")
+        if pw != cpw:
+            return page("Mobile Signup", "<div class='error'>Password same nahi hai!</div><br><center><a href='/signup-phone'>Try Again</a></center>")
+        if len(pw) < 8:
+            return page("Mobile Signup", "<div class='error'>Password min 8 ka chahiye!</div><br><center><a href='/signup-phone'>Try Again</a></center>")
+        con = sqlite3.connect(DB)
+        try:
+            con.execute("INSERT INTO users (username,password,phone) VALUES (?,?,?)", (f"user_{phone}", generate_password_hash(pw), phone))
+            con.commit()
+            con.close()
+        except:
+            con.close()
+            return page("Mobile Signup", "<div class='error'>Ye Number pehle se hai!</div><br><center><a href='/signup-phone'>Try Again</a></center>")
+        return redirect(url_for("login"))
+    form = """
+    <form method='post'>
+    <div class='section'><h3>📱 Mobile Number se Signup</h3>
     <input name='phone' placeholder='Mobile Number - 9876543210' required>
     <div class='pass-box'><input type='password' id='p3' name='password' placeholder='Password' required><button type='button' class='eye' onclick="toggle('p3', this)">👁️</button></div>
     <div class='pass-box'><input type='password' id='p4' name='confirm_password' placeholder='Confirm Password' required><button type='button' class='eye' onclick="toggle('p4', this)">👁️</button></div>
     <button class='pbtn'>Mobile se Signup</button>
     </div>
     </form>
-
-    <p><center>Already have account? <a href='/login'>Login</a></center></p>
+    <a href='/signup'><button class='back' type='button'>⬅ Back</button></a>
     """
-    return page("Create Account", form)
+    return page("Mobile Signup", form)
 
-@app.route("/signup-phone", methods=["POST"])
-def signup_phone():
-    phone = request.form.get("phone","").strip()
-    pw = request.form.get("password","")
-    cpw = request.form.get("confirm_password","")
-    if len(phone) < 10:
-        return page("Create Account", "<div class='error'>Sahi Mobile Number likho!</div><br><center><a href='/signup'>Try Again</a></center>")
-    if pw != cpw:
-        return page("Create Account", "<div class='error'>Password same nahi hai!</div><br><center><a href='/signup'>Try Again</a></center>")
-    if len(pw) < 8:
-        return page("Create Account", "<div class='error'>Password min 8 ka chahiye!</div><br><center><a href='/signup'>Try Again</a></center>")
-    con = sqlite3.connect(DB)
-    try:
-        con.execute("INSERT INTO users (username,password,phone) VALUES (?,?,?)", (f"user_{phone}", generate_password_hash(pw), phone))
-        con.commit()
-        con.close()
-    except:
-        con.close()
-        return page("Create Account", "<div class='error'>Ye Number pehle se hai!</div><br><center><a href='/signup'>Try Again</a></center>")
-    return redirect(url_for("login"))
-
+# ---------- OPTION 2 : SIRF GOOGLE WALA ----------
 @app.route("/google-login")
 def google_login():
-    return page("Google Login", "<p><center>Google Login jaldi aa raha hai!<br><br>Iske liye Google Cloud se FREE Client ID chahiye.<br>Tab tak Username ya Mobile se Signup kar lo.</center></p><br><center><a href='/signup'>Back to Signup</a></center>")
+    body = """
+    <div class='section'><h3>G Google se Login</h3>
+    <p><center>Google Login jaldi aa raha hai!<br><br>Iske liye Google Cloud se FREE Client ID chahiye.<br>Tab tak Username ya Mobile se Signup kar lo.</center></p>
+    </div>
+    <a href='/signup'><button class='back' type='button'>⬅ Back</button></a>
+    """
+    return page("Google Login", body)
 
-@app.route("/login", methods=["GET","POST"])
-def login():
+# ---------- LOGIN BHI SAME - PEHLE CHOOSE, FIR SIRF WAHI KHULE ----------
+@app.route("/login")
+def login_choose():
+    body = """
+    <div class='section'><h3>Login kaise karna hai? Choose karo 👇</h3>
+    <a href='/login-username'><button class='ubtn' type='button'>👤 Username / Mobile se Login</button></a>
+    <a href='/google-login'><button class='gbtn' type='button'>G Google se Login</button></a>
+    </div>
+    <p><center>New user? <a href='/signup'>Signup</a></center></p>
+    """
+    return page("Welcome Back", body)
+
+@app.route("/login-username", methods=["GET","POST"])
+def login_username():
     if request.method == "POST":
         login_id = request.form.get("username","").strip()
         pw = request.form.get("password","")
@@ -159,21 +189,18 @@ def login():
         if u and check_password_hash(u["password"], pw):
             session["user_id"] = u["id"]
             return redirect(url_for("home"))
-        return page("Welcome Back", "<div class='error'>Wrong Username / Mobile / Password</div><br><center><a href='/login'>Try Again</a></center>")
+        return page("Login", "<div class='error'>Wrong Username / Mobile / Password</div><br><center><a href='/login-username'>Try Again</a></center>")
     form = """
     <form method='post'>
-    <div class='section'><h3>1️⃣ Username / Mobile se Login</h3>
+    <div class='section'><h3>👤 Username / Mobile se Login</h3>
     <input name='username' placeholder='Username ya Mobile' required>
     <div class='pass-box'><input type='password' id='lp' name='password' placeholder='Password' required><button type='button' class='eye' onclick="toggle('lp', this)">👁️</button></div>
     <button>Login</button>
     </div>
     </form>
-    <div class='section'><h3>2️⃣ Google se Login</h3>
-    <a href='/google-login'><button class='gbtn' type='button'>G Google se Continue</button></a>
-    </div>
-    <p><center>New user? <a href='/signup'>Signup</a></center></p>
+    <a href='/login'><button class='back' type='button'>⬅ Back</button></a>
     """
-    return page("Welcome Back", form)
+    return page("Login", form)
 
 @app.route("/logout")
 def logout():

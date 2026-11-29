@@ -300,7 +300,7 @@ def process_live(url, sens):
             live_clips.append(c)
     live_status.update({"running": False, "done": True, "pct": 100, "text": "Live processing done"})
 
-# ===== HOME PAGE - PROFESSIONAL VERSION =====
+# ===== HOME PAGE - PROFESSIONAL VERSION - LIVE ICON FIXED =====
 @app.route("/")
 def home():
     get_guest_id()
@@ -337,6 +337,8 @@ nav{max-width:1240px;margin:0 auto;padding:18px 24px;display:flex;align-items:ce
 @media(max-width:820px){.features{grid-template-columns:1fr 1fr}}
 .feat{background:#131316;border:1px solid #26262B;border-radius:16px;padding:18px}.feat b{font-size:14px}.feat p{font-size:13px;color:#A1A1AA;line-height:1.6;margin-top:6px}
 .footer{max-width:1240px;margin:32px auto 0;padding:22px 24px;border-top:1px solid #26262B;display:flex;justify-content:space-between;color:#71717A;font-size:13px;flex-wrap:wrap;gap:10px}
+.live-pulse{width:12px;height:12px;background:#FF2D2D;border-radius:50%;display:inline-block;animation:liveBlink 1s infinite}
+@keyframes liveBlink{50%{opacity:.3;transform:scale(.8)}}
 </style></head><body>
 <nav>
   <div class="logo">▶️ Clip<b>Frenzy</b> <span style="font-size:10px;background:#FF2D2D;padding:3px 7px;border-radius:999px;color:#fff;vertical-align:middle;letter-spacing:.5px">PRO</span></div>
@@ -362,7 +364,7 @@ nav{max-width:1240px;margin:0 auto;padding:18px 24px;display:flex;align-items:ce
     <div class="card-btn"><span>Open Video Clipper</span><span>→</span></div>
   </a>
   <a class="card" href="/live">
-    <div class="card-top"><div class="icon" style="background:#0F1E3A">📡</div><span class="tag" style="background:#1F1F23;border:1px solid #333;color:#A1A1AA">LIVE</span></div>
+    <div class="card-top"><div class="icon" style="background:#2B1212"><span class="live-pulse"></span>&nbsp;🔴</div><span class="tag" style="background:#FF2D2D;color:#fff">● LIVE</span></div>
     <h3>Live Clipper</h3>
     <p>Paste your live stream URL. Get high-engagement moments from streams — boring & low-energy parts auto-skipped.</p>
     <div class="card-btn"><span>Open Live Clipper</span><span>→</span></div>

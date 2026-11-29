@@ -1,5 +1,4 @@
 # ClipFrenzy PRO - Professional Edition - Best Moment Detection + Library + Background Processing + Full-Screen Shorts
-# HOME: http://127.0.0.1:5000  |  VIDEO: /video  |  LIVE: /live  |  LIBRARY: /library
 import os, subprocess, json, re, threading, shutil, urllib.request, webbrowser, time, glob, uuid
 from flask import Flask, render_template_string, request, jsonify, send_from_directory, session, redirect
 
@@ -369,8 +368,9 @@ def live_status_route():
 @app.route("/video/clips")
 def video_clips_route():
     gid = get_guest_id()
-    my = [c for c in video_clips if c.get("guest_id", "user_public") in (gid, "user_public")]
-    lib = [c for c in library_clips if c.get("guest_id", "user_public") in (gid, "user_public")]
+    # FIX: Sirf isi user ke clips - purane public wale nahi
+    my = [c for c in video_clips if c.get("guest_id") == gid]
+    lib = [c for c in library_clips if c.get("guest_id") == gid]
     seen = set(); out = []
     for c in my + lib:
         if c.get("file") not in seen:
@@ -380,7 +380,7 @@ def video_clips_route():
 @app.route("/live/clips")
 def live_clips_route():
     gid = get_guest_id()
-    my = [c for c in live_clips if c.get("guest_id", "user_public") in (gid, "user_public")]
+    my = [c for c in live_clips if c.get("guest_id") == gid]
     return jsonify(my)
 
 @app.route("/clip/<name>")
@@ -404,7 +404,8 @@ def library():
     gid = get_guest_id()
     q = request.args.get("q", "").lower()
     filt = request.args.get("filter", "")
-    my_clips = [c for c in library_clips if c.get("guest_id", "user_public") in (gid, "user_public") or c.get("guest_id") is None]
+    # FIX: Sirf isi user ke clips - purane 74 clips kisi ko nahi dikhenge
+    my_clips = [c for c in library_clips if c.get("guest_id") == gid]
     if q:
         my_clips = [c for c in my_clips if q in c.get("title","").lower() or q in c.get("desc","").lower()]
     if filt == "shorts":

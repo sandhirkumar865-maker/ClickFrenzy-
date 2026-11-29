@@ -35,14 +35,18 @@ def page(title, body):
     .box{{max-width:450px;margin:20px auto;background:#1e1e1e;padding:20px;border-radius:16px}}
     .section{{background:#2a2a2a;padding:16px;border-radius:12px;margin:15px 0}}
     h1{{text-align:center;color:#ff2d55;font-size:32px;margin:10px 0}} h2{{text-align:center;margin-top:0}}
-    input{{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;background:#1e1e1e;color:white;box-sizing:border-box}}
-    button{{width:100%;padding:12px;background:#ff2d55;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;margin:8px 0}}
+    input{{width:100%;padding:13px;margin:8px 0;border-radius:10px;border:1px solid #444;background:#111;color:white;box-sizing:border-box;font-size:15px}}
+    input::placeholder{{color:#999}}
+    button{{width:100%;padding:13px;background:#ff2d55;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;margin:8px 0}}
     .gbtn{{background:white !important;color:#1f1f1f !important;border:1px solid #dadce0 !important;display:flex !important;align-items:center !important;justify-content:center !important;gap:10px !important;box-shadow:0 1px 3px rgba(0,0,0,0.3);font-weight:600}}
     .gbtn svg{{width:20px;height:20px;flex-shrink:0}}
     .pbtn{{background:#25D366;color:white}} .back{{background:#444;color:white}}
     a{{color:#ff7a90;text-decoration:none}} .nav{{text-align:center;margin-top:20px}}
     .clip{{background:#2a2a2a;padding:12px;border-radius:10px;margin:10px 0}}
-    .pass-box{{position:relative}} .eye{{position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;background:none;border:none;width:auto;padding:0;font-size:18px}}
+    /* --- PASSWORD BOX FIX --- */
+    .pass-box{{position:relative;width:100%}}
+    .pass-box input{{padding-right:48px !important}}
+    .eye{{position:absolute !important;right:6px !important;top:50% !important;transform:translateY(-50%) !important;width:38px !important;height:38px !important;min-width:38px !important;padding:0 !important;margin:0 !important;background:transparent !important;border:none !important;border-radius:8px !important;font-size:18px !important;display:flex !important;align-items:center !important;justify-content:center !important;cursor:pointer !important;z-index:2}}
     .error{{background:#ff2d5533;border:1px solid #ff2d55;padding:10px;border-radius:8px;text-align:center;font-size:13px}}
     .success{{background:#25D36633;border:1px solid #25D366;padding:10px;border-radius:8px;text-align:center;font-size:13px}}
     .hint{{font-size:12px;color:#aaa;text-align:center}}
@@ -219,6 +223,7 @@ def forgot_password():
     <input name='username' placeholder='Username ya Mobile Number' required>
     <div class='pass-box'><input type='password' id='f1' name='new_password' placeholder='Naya Password' required><button type='button' class='eye' onclick="toggle('f1', this)">👁️</button></div>
     <div class='pass-box'><input type='password' id='f2' name='confirm_password' placeholder='Confirm Naya Password' required><button type='button' class='eye' onclick="toggle('f2', this)">👁️</button></div>
+    <p class='hint'>Naya Password: Min 8 char, 1 Capital + 1 Number</p>
     <button>Reset Password</button>
     </div>
     </form>

@@ -12,7 +12,6 @@ LIBRARY_FILE = os.path.join(base, "library.json")
 app = Flask(__name__)
 app.secret_key = "clickfrenzy-no-login-123"
 
-# ===== SABKA CLIP ALAG-ALAG - BINA LOGIN KE =====
 def get_guest_id():
     if "guest_id" not in session:
         session["guest_id"] = "user_" + str(uuid.uuid4())[:8]
@@ -20,7 +19,6 @@ def get_guest_id():
     return session["guest_id"]
 
 current_guest_id = {"id": None}
-# ================================================
 
 def load_library():
     if os.path.exists(LIBRARY_FILE):
@@ -302,21 +300,88 @@ def process_live(url, sens):
             live_clips.append(c)
     live_status.update({"running": False, "done": True, "pct": 100, "text": "Live processing done"})
 
-# ===== HOME PAGE - STARTING WALA 3 OPTION WALA PAGE =====
+# ===== HOME PAGE - PROFESSIONAL VERSION =====
 @app.route("/")
 def home():
     get_guest_id()
-    html = "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>ClipFrenzy PRO - Home</title>"
-    html += "<style>body{background:#0f0f0f;color:#fff;font-family:'Segoe UI',Arial;margin:0} nav{background:#000;display:flex;gap:16px;padding:12px 20px;align-items:center} .logo{font-size:24px;font-weight:900} .logo span{color:#ff0000} .wrap{max-width:1200px;margin:0 auto;padding:20px} .hero{background:linear-gradient(135deg,#1a0000,#0f0f0f);border:1px solid #303030;border-radius:16px;padding:28px;text-align:center} .hero h1{font-size:32px} .hero p{color:#aaa;margin:10px 0;line-height:1.6} .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:24px} @media(max-width:700px){.grid{grid-template-columns:1fr}} .card{background:#1f1f1f;border:1px solid #303030;border-radius:16px;padding:26px;text-align:center;text-decoration:none;color:#fff;display:block} .card:hover{border-color:#ff0000;transform:translateY(-3px)} .card div{font-size:60px} .card h2{margin:12px 0 8px} .card p{color:#aaa;font-size:14px;line-height:1.6} .btn{display:inline-block;padding:12px 26px;border-radius:25px;font-weight:800;margin-top:14px;color:#fff}</style></head><body>"
-    html += "<nav><div class='logo'>▶️ <span>Clip</span>Frenzy<span style='background:#ff0000;font-size:11px;padding:3px 7px;border-radius:4px;margin-left:6px'>PRO</span></div><a href='/video' style='color:#aaa;text-decoration:none'>Video</a><a href='/live' style='color:#aaa;text-decoration:none'>Live</a><a href='/library' style='color:#FFD600;text-decoration:none;font-weight:800'>Library</a></nav>"
-    html += "<div class='wrap'><div class='hero'><h1>▶️ Clip<span style='color:#ff0000'>Frenzy</span> PRO</h1><p>Best Moment Detection - Low Engagement Segments Skipped<br>Shorts 60 Sec Full Screen 9:16 | Long Form 5 Min Best Moments</p><p style='color:#00c853;font-weight:800'>Choose kya karna hai 👇</p></div>"
-    html += "<div class='grid'>"
-    html += "<a class='card' href='/video'><div>🎬</div><h2>Video Clipper</h2><p>Paste your video URL. ClipFrenzy scans the entire video and extracts only the best moments.</p><span class='btn' style='background:#ff0000'>Open Video Clipper →</span></a>"
-    html += "<a class='card' href='/live'><div>📡</div><h2>Live Clipper</h2><p>Paste your live stream URL. High-engagement moments from live stream - Low-engagement skipped.</p><span class='btn' style='background:#3ea6ff'>Open Live Clipper →</span></a>"
-    html += "<a class='card' href='/library'><div>📚</div><h2>Library / History</h2><p>All your generated clips in one place. Play, Download, Copy Title, Tags & Description.</p><span class='btn' style='background:#FFD600;color:#000'>Open Library →</span></a>"
-    html += "</div>"
-    html += dev_card()
-    html += "</div></body></html>"
+    html = """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>ClipFrenzy PRO - Turn Long Videos Into Viral Clips</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',system-ui,-apple-system,sans-serif}
+body{background:#0A0A0B;color:#fff;letter-spacing:-0.01em}
+a{text-decoration:none;color:inherit}
+nav{max-width:1240px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:22px;font-weight:900;letter-spacing:-0.5px}.logo b{color:#FF2D2D}
+.nav-links{display:flex;gap:28px;font-size:14px;font-weight:500;color:#A1A1AA}.nav-links a:hover{color:#fff}
+.nav-cta{background:#fff;color:#000;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700}
+.hero{max-width:1240px;margin:0 auto;padding:56px 24px 20px;text-align:center}
+.badge{display:inline-flex;align-items:center;gap:8px;background:#1F1F23;border:1px solid #2E2E33;padding:7px 13px;border-radius:999px;font-size:12.5px;color:#D4D4D8;font-weight:600}
+.dot{width:7px;height:7px;background:#22C55E;border-radius:50%;box-shadow:0 0 0 4px rgba(34,197,94,.15)}
+.hero h1{font-size:56px;line-height:1.05;font-weight:900;letter-spacing:-2px;margin:22px 0 16px}
+.hero h1 span{background:linear-gradient(90deg,#FF2D2D,#FF7A00);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:#A1A1AA;font-size:17px;line-height:1.65;max-width:640px;margin:0 auto}
+.stats{display:flex;justify-content:center;gap:48px;margin:32px 0 40px;flex-wrap:wrap}
+.stat b{display:block;font-size:22px;font-weight:800}.stat span{font-size:12.5px;color:#71717A;font-weight:500}
+.grid{max-width:1240px;margin:0 auto;padding:8px 24px 24px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+@media(max-width:820px){.hero h1{font-size:36px}.grid{grid-template-columns:1fr}}
+.card{background:#131316;border:1px solid #26262B;border-radius:20px;padding:26px;text-align:left;position:relative;overflow:hidden;transition:.2s;display:block}
+.card:hover{border-color:#3F3F46;transform:translateY(-2px)}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start}
+.icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.card h3{font-size:18px;font-weight:700;margin:18px 0 8px}
+.card p{font-size:14px;line-height:1.6;color:#A1A1AA;min-height:66px}
+.tag{font-size:11px;font-weight:700;padding:5px 9px;border-radius:999px;letter-spacing:.3px}
+.card-btn{margin-top:18px;display:flex;align-items:center;justify-content:space-between;background:#1F1F23;border:1px solid #2E2E33;padding:12px 14px;border-radius:12px;font-size:14px;font-weight:600}
+.card:hover .card-btn{background:#fff;color:#000}
+.features{max-width:1240px;margin:20px auto;padding:0 24px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px}
+@media(max-width:820px){.features{grid-template-columns:1fr 1fr}}
+.feat{background:#131316;border:1px solid #26262B;border-radius:16px;padding:18px}.feat b{font-size:14px}.feat p{font-size:13px;color:#A1A1AA;line-height:1.6;margin-top:6px}
+.footer{max-width:1240px;margin:32px auto 0;padding:22px 24px;border-top:1px solid #26262B;display:flex;justify-content:space-between;color:#71717A;font-size:13px;flex-wrap:wrap;gap:10px}
+</style></head><body>
+<nav>
+  <div class="logo">▶️ Clip<b>Frenzy</b> <span style="font-size:10px;background:#FF2D2D;padding:3px 7px;border-radius:999px;color:#fff;vertical-align:middle;letter-spacing:.5px">PRO</span></div>
+  <div class="nav-links"><a href="/video">Video Clipper</a><a href="/live">Live Clipper</a><a href="/library">Library</a></div>
+  <a href="/video" class="nav-cta">Start Clipping →</a>
+</nav>
+<div class="hero">
+  <div class="badge"><span class="dot"></span> AI Best Moment Engine • v2.0 Live</div>
+  <h1>Turn Long Videos Into<br><span>Viral Clips in Minutes.</span></h1>
+  <p>ClipFrenzy scans your full video, skips low-engagement parts, and extracts only high-impact moments — ready for Shorts, Reels & TikTok with title, tags & description.</p>
+  <div class="stats">
+    <div class="stat"><b>60s</b><span>SHORTS • 9:16 FULL SCREEN</span></div>
+    <div class="stat"><b>5 Min</b><span>LONG FORM BEST MOMENTS</span></div>
+    <div class="stat"><b>Auto</b><span>TITLE • TAGS • DESCRIPTION</span></div>
+    <div class="stat"><b>100%</b><span>NO LOGIN REQUIRED</span></div>
+  </div>
+</div>
+<div class="grid">
+  <a class="card" href="/video">
+    <div class="card-top"><div class="icon" style="background:#2B1212">🎬</div><span class="tag" style="background:#FF2D2D;color:#fff">MOST POPULAR</span></div>
+    <h3>Video Clipper</h3>
+    <p>Paste any YouTube video URL. AI scans the entire video and creates only the best 60-sec Shorts + 5-min highlights.</p>
+    <div class="card-btn"><span>Open Video Clipper</span><span>→</span></div>
+  </a>
+  <a class="card" href="/live">
+    <div class="card-top"><div class="icon" style="background:#0F1E3A">📡</div><span class="tag" style="background:#1F1F23;border:1px solid #333;color:#A1A1AA">LIVE</span></div>
+    <h3>Live Clipper</h3>
+    <p>Paste your live stream URL. Get high-engagement moments from streams — boring & low-energy parts auto-skipped.</p>
+    <div class="card-btn"><span>Open Live Clipper</span><span>→</span></div>
+  </a>
+  <a class="card" href="/library">
+    <div class="card-top"><div class="icon" style="background:#2A2210">📚</div><span class="tag" style="background:#1F1F23;border:1px solid #333;color:#A1A1AA">YOUR WORKSPACE</span></div>
+    <h3>Library / History</h3>
+    <p>All your generated clips in one private workspace. Play, download, and copy title, tags & description in 1 click.</p>
+    <div class="card-btn"><span>Open Library</span><span>→</span></div>
+  </a>
+</div>
+<div class="features">
+  <div class="feat"><b>🔥 Best Moment Detection</b><p>Audio intensity + position analysis to find peak moments only.</p></div>
+  <div class="feat"><b>✂️ Auto Shorts 9:16</b><p>1080x1920 full-screen vertical format, ready to upload.</p></div>
+  <div class="feat"><b>🏷️ SEO Ready Metadata</b><p>Unique title, optimized tags & description for every clip.</p></div>
+  <div class="feat"><b>🔒 Private By Design</b><p>Your clips are visible only to you. No login, no public feed.</p></div>
+</div>
+<div class="footer"><span>© 2026 ClipFrenzy PRO • Engineered by Raushan Kumar • NSIT</span><span><a href="/video" style="color:#A1A1AA">Video</a> &nbsp;•&nbsp; <a href="/live" style="color:#A1A1AA">Live</a> &nbsp;•&nbsp; <a href="/library" style="color:#A1A1AA">Library</a></span></div>
+</body></html>"""
     return html
 
 @app.route("/video")
@@ -415,7 +480,6 @@ def library():
     gid = get_guest_id()
     q = request.args.get("q", "").lower()
     filt = request.args.get("filter", "")
-    # FIX: Sirf isi user ke clips - purane 74 clips kisi ko nahi dikhenge
     my_clips = [c for c in library_clips if c.get("guest_id") == gid]
     if q:
         my_clips = [c for c in my_clips if q in c.get("title","").lower() or q in c.get("desc","").lower()]

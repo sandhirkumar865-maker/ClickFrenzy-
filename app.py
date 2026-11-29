@@ -68,38 +68,34 @@ def home():
         return redirect(url_for("login"))
     return page(f"Hi {u['username']} 👋", "<form action='/upload' method='post' enctype='multipart/form-data'><input type='file' name='video' required><br><button>Upload Video</button></form><br><center><a href='/library'>📁 My Clips Dekho</a></center>")
 
-# ---------- SECTION 1 : USERNAME + PASSWORD ----------
+# ---------- SECTION 1 : USERNAME + PASSWORD - NO EMAIL ----------
 @app.route("/signup", methods=["GET","POST"])
 def signup():
     if request.method == "POST":
         name = request.form.get("username","").strip()
-        email = request.form.get("email","").strip().lower()
         pw = request.form.get("password","")
         cpw = request.form.get("confirm_password","")
         if len(name) < 4 or not re.match(r'^[a-zA-Z0-9_]+$', name):
             return page("Create Account", "<div class='error'>Username min 4 ka ho</div><br><center><a href='/signup'>Try Again</a></center>")
-        if not re.match(r'^[^@]+@[^@]+\.[^@]+$', email):
-            return page("Create Account", "<div class='error'>Sahi Email likho!</div><br><center><a href='/signup'>Try Again</a></center>")
         if pw != cpw:
             return page("Create Account", "<div class='error'>Password same nahi hai!</div><br><center><a href='/signup'>Try Again</a></center>")
         if len(pw) < 8 or not re.search(r'[A-Z]', pw) or not re.search(r'[0-9]', pw):
             return page("Create Account", "<div class='error'>Password min 8 ka, 1 Capital + 1 Number chahiye!</div><br><center><a href='/signup'>Try Again</a></center>")
         con = sqlite3.connect(DB)
         try:
-            con.execute("INSERT INTO users (username,password,email) VALUES (?,?,?)", (name, generate_password_hash(pw), email))
+            con.execute("INSERT INTO users (username,password) VALUES (?,?)", (name, generate_password_hash(pw)))
             con.commit()
             con.close()
         except:
             con.close()
-            return page("Create Account", "<div class='error'>Username ya Email pehle se hai!</div><br><center><a href='/signup'>Try Again</a></center>")
+            return page("Create Account", "<div class='error'>Username pehle se hai!</div><br><center><a href='/signup'>Try Again</a></center>")
         return redirect(url_for("login"))
 
     form = """
-    <!-- SECTION 1 -->
+    <!-- SECTION 1 - SIRF USERNAME + PASSWORD -->
     <form method='post'>
     <div class='section'><h3>1️⃣ Username & Password se Signup</h3>
     <input name='username' placeholder='Username' required>
-    <input name='email' type='email' placeholder='Email' required>
     <div class='pass-box'><input type='password' id='p1' name='password' placeholder='Password' required><button type='button' class='eye' onclick="toggle('p1', this)">👁️</button></div>
     <div class='pass-box'><input type='password' id='p2' name='confirm_password' placeholder='Confirm Password' required><button type='button' class='eye' onclick="toggle('p2', this)">👁️</button></div>
     <p class='hint'>Password: Min 8 char, 1 Capital + 1 Number</p>
@@ -126,7 +122,6 @@ def signup():
     """
     return page("Create Account", form)
 
-# ---------- SECTION 3 : PHONE SIGNUP ----------
 @app.route("/signup-phone", methods=["POST"])
 def signup_phone():
     phone = request.form.get("phone","").strip()
@@ -140,7 +135,6 @@ def signup_phone():
         return page("Create Account", "<div class='error'>Password min 8 ka chahiye!</div><br><center><a href='/signup'>Try Again</a></center>")
     con = sqlite3.connect(DB)
     try:
-        # Username = phone rakhte hai taaki login aasan ho
         con.execute("INSERT INTO users (username,password,phone) VALUES (?,?,?)", (f"user_{phone}", generate_password_hash(pw), phone))
         con.commit()
         con.close()
@@ -149,7 +143,6 @@ def signup_phone():
         return page("Create Account", "<div class='error'>Ye Number pehle se hai!</div><br><center><a href='/signup'>Try Again</a></center>")
     return redirect(url_for("login"))
 
-# ---------- SECTION 2 : GOOGLE ----------
 @app.route("/google-login")
 def google_login():
     return page("Google Login", "<p><center>Google Login jaldi aa raha hai!<br><br>Iske liye Google Cloud se FREE Client ID chahiye.<br>Tab tak Username ya Mobile se Signup kar lo.</center></p><br><center><a href='/signup'>Back to Signup</a></center>")
@@ -161,16 +154,16 @@ def login():
         pw = request.form.get("password","")
         con = sqlite3.connect(DB)
         con.row_factory = sqlite3.Row
-        u = con.execute("SELECT * FROM users WHERE username=? OR email=? OR phone=?", (login_id, login_id.lower(), login_id)).fetchone()
+        u = con.execute("SELECT * FROM users WHERE username=? OR phone=?", (login_id, login_id)).fetchone()
         con.close()
         if u and check_password_hash(u["password"], pw):
             session["user_id"] = u["id"]
             return redirect(url_for("home"))
-        return page("Welcome Back", "<div class='error'>Wrong Username / Email / Mobile / Password</div><br><center><a href='/login'>Try Again</a></center>")
+        return page("Welcome Back", "<div class='error'>Wrong Username / Mobile / Password</div><br><center><a href='/login'>Try Again</a></center>")
     form = """
     <form method='post'>
-    <div class='section'><h3>1️⃣ Username / Email / Mobile se Login</h3>
-    <input name='username' placeholder='Username / Email / Mobile' required>
+    <div class='section'><h3>1️⃣ Username / Mobile se Login</h3>
+    <input name='username' placeholder='Username ya Mobile' required>
     <div class='pass-box'><input type='password' id='lp' name='password' placeholder='Password' required><button type='button' class='eye' onclick="toggle('lp', this)">👁️</button></div>
     <button>Login</button>
     </div>

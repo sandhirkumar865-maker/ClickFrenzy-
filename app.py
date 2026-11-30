@@ -87,11 +87,13 @@ def live_page():
     return render_template_string(get_html("live"))
 
 @app.route('/blog')
-    <div class="card"><h2>How to Write Viral Titles for Shorts & Reels?</h2><p>Title hi decide karta hai ki log tumhara video kholenge ya skip karenge. Hamesha title me curiosity rakho - jaise "Ye Galti Mat Karna" ya "Last Tak Dekho". Title 5-7 words ka rakho, bada title log padhte nahi. Ek number ya sawaal add karo, jaise "3 Secrets" ya "Kya Tumhe Pata Hai?" ClipFrenzy me har clip ke saath ready title milta hai, usko thoda apne style me badal ke use karo - views 2x badhenge.</p></div>
 def blog():
-    html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{GOOGLE_VERIFICATION}<title>Blog - ClipFrenzy | Free AI Clip Maker & Viral Tricks</title><meta name="description" content="Learn how to make viral clips, free AI tools and trending tricks on ClipFrenzy Blog."><style>body{{background:#0A0A0B;color:#fff;font-family:Arial,sans-serif;margin:0}} .wrap{{max-width:800px;margin:0 auto;padding:22px}} .card{{background:#131316;border:1px solid #26262B;border-radius:16px;padding:22px;margin-bottom:18px}} h1{{font-size:28px}} p{{color:#A1A1AA;line-height:1.7}} .btn{{display:inline-block;background:#FF2D2D;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:700;margin:5px}}</style></head><body>{NAV}<div class="wrap"><h1>📝 ClipFrenzy Blog</h1><div class="card"><h2>1. How to Make Viral Clips for Free?</h2><p>Use ClipFrenzy to detect best moments automatically. Pick trending audio, add captions, and post daily. Best moments get 3x more retention than random clips.</p></div><div class="card"><h2>2. Top 5 Free AI Tools for Creators in 2026</h2><p>ClipFrenzy for clipping, CapCut for editing, Canva for thumbnails, ChatGPT for scripts, ElevenLabs for voice. All have free plans.</p></div><div class="card"><h2>3. How to Grow on Instagram Fast?</h2><p>Post 1 reel daily, use 3 trending hashtags, reply to comments in first 30 minutes, and keep your videos under 30 seconds.</p></div><div class="card"><h2>4. Live Stream Se Best Clips Kaise Nikale?</h2><p>Live stream ka pura video upload mat karo. ClipFrenzy Live Clipper se sirf high-engagement moments nikalo, Shorts banao aur reach badhao.</p></div><a class="btn" href="/video">🎬 Try Video Clipper</a>{dev_card()}</div></body></html>"""
-    return render_template_string(html)
+    html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blog</title></head><body>
+    
+    <div class="card"><h2>How to Write Viral Titles for Shorts & Reels?</h2><p>Title hi decide karta hai ki log tumhara video kholenge ya skip karenge. Hamesha title me curiosity rakho - jaise "Ye Galti Mat Karna" ya "Last Tak Dekho". Title 5-7 words ka rakho, bada title log padhte nahi. Ek number ya sawaal add karo, jaise "3 Secrets" ya "Kya Tumhe Pata Hai?" ClipFrenzy me har clip ke saath ready title milta hai, usko thoda apne style me badal ke use karo - views 2x badhenge.</p></div>
 
+    </body></html>"""
+    return render_template_string(html)
 @app.route('/library')
 def library_page():
     cards = ""
